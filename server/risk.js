@@ -100,7 +100,11 @@ const BASE_CHECKLIST = {
 export function prepChecklist(hazard, household = {}) {
   const list = [...(BASE_CHECKLIST[hazard] || BASE_CHECKLIST.flood)];
   if (household.elderly || household.disabled)
-    list.unshift({ task: "ออกเดินทางเร็วกว่าปกติ และเลือกศูนย์พักพิงที่รถเข็นเข้าได้", when: "ก่อนเวลาที่แนะนำ 1 ชม." });
+    list.unshift(
+      hazard === "earthquake"
+        ? { task: "จัดที่นอนผู้สูงอายุให้ห่างตู้และของหนัก และวางไฟฉายกับนกหวีดไว้ข้างเตียง", when: "ทำได้เลย" }
+        : { task: "ออกเดินทางเร็วกว่าปกติ และเลือกศูนย์พักพิงที่รถเข็นเข้าได้", when: "ก่อนเวลาที่แนะนำ 1 ชม." }
+    );
   if (household.medical)
     list.splice(1, 0, { task: "เตรียมยาและอุปกรณ์การแพทย์อย่างน้อย 7 วัน พร้อมใบสั่งยา", when: "ทำได้เลย" });
   if (household.children)
