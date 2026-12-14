@@ -1,5 +1,5 @@
 export type Level = 1 | 2 | 3 | 4;
-export type Hazard = "flood" | "landslide" | "storm";
+export type Hazard = "flood" | "landslide" | "storm" | "earthquake";
 
 export interface Location {
   lat: number;

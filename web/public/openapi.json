@@ -165,7 +165,7 @@
               "properties": {
                 "title": { "type": "string", "maxLength": 80 },
                 "level": { "type": "integer", "minimum": 1, "maximum": 4 },
-                "hazard": { "type": "string", "enum": ["flood", "landslide", "storm"], "default": "flood" },
+                "hazard": { "type": "string", "enum": ["flood", "landslide", "storm", "earthquake"], "default": "flood" },
                 "area": { "type": "string" },
                 "center": { "$ref": "#/components/schemas/LatLng" },
                 "radiusKm": { "type": "number" },
@@ -226,7 +226,7 @@
         "type": "object",
         "properties": {
           "id": { "type": "string" },
-          "hazard": { "type": "string", "enum": ["flood", "landslide", "storm"] },
+          "hazard": { "type": "string", "enum": ["flood", "landslide", "storm", "earthquake"] },
           "title": { "type": "string" },
           "level": { "type": "integer" },
           "levelName": { "type": "string", "enum": ["เฝ้าระวัง", "เตรียมพร้อม", "เตรียมอพยพ", "อพยพทันที"] },

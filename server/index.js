@@ -222,7 +222,7 @@ app.post("/api/admin/alerts", requireAdmin, async (req, res) => {
   }
   const alert = {
     id: store.newId("ALERT"),
-    hazard: ["flood", "landslide", "storm"].includes(b.hazard) ? b.hazard : "flood",
+    hazard: ["flood", "landslide", "storm", "earthquake"].includes(b.hazard) ? b.hazard : "flood",
     title: String(b.title).slice(0, 80),
     level,
     area: String(b.area || "").slice(0, 120),
