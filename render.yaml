@@ -1,0 +1,23 @@
+# Render Blueprint: ได้ลิงก์ฟรี https://tanphai.onrender.com
+# ponytail: แพ็กเกจฟรีไม่มีดิสก์ถาวร — data/db.json หายเมื่อ deploy/รีสตาร์ท (ต้องเก็บจริงค่อยเพิ่ม disk หรือย้ายไป DB)
+services:
+  - type: web
+    name: tanphai
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: ADMIN_TOKEN
+        generateValue: true
+      - key: PUBLIC_API_KEY
+        generateValue: true
+      - key: LINE_CHANNEL_ACCESS_TOKEN
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
