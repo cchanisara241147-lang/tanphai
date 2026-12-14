@@ -1,0 +1,269 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ทันภัย API",
+    "version": "1.0.0",
+    "description": "API สำหรับเชื่อมระบบภายนอก (LINE bot, Botnoi, ระบบของหน่วยงาน) กับระบบแจ้งเหตุฉุกเฉิน SOS ภัยพิบัติ ทันภัย\n\nทุกคำตอบของ /api/v1/* เป็น JSON รูปแบบ { success, message, data } — message เป็นภาษาไทย ส่งตอบผู้ใช้ได้ทันที\n\nจำกัด 60 ครั้ง/นาที/IP (เกินจะได้ 429)"
+  },
+  "servers": [{ "url": "https://tanphai.onrender.com", "description": "ระบบจริง" }, { "url": "/", "description": "โดเมนเดียวกับหน้าเว็บ" }],
+  "tags": [
+    { "name": "ข้อมูลภัย", "description": "เปิดให้ใช้ทั่วไป ไม่ต้องมีรหัส" },
+    { "name": "SOS", "description": "ส่งและยกเลิกต้องมี x-api-key" },
+    { "name": "ศูนย์สั่งการ", "description": "ต้องมี ADMIN_TOKEN" }
+  ],
+  "paths": {
+    "/api/v1/risk": {
+      "get": {
+        "tags": ["ข้อมูลภัย"],
+        "summary": "ระดับความเสี่ยงของพื้นที่",
+        "description": "ระบุ lat+lng หรือ place อย่างใดอย่างหนึ่ง",
+        "parameters": [
+          { "$ref": "#/components/parameters/lat" },
+          { "$ref": "#/components/parameters/lng" },
+          { "$ref": "#/components/parameters/place" }
+        ],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": { "application/json": {
+              "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "properties": { "data": { "$ref": "#/components/schemas/Risk" } } }] },
+              "example": { "success": true, "message": "ระดับ 3 · เตรียมอพยพ: น้ำท่วมฉับพลัน (พื้นที่ตัวอย่าง) คาดว่าถึงในอีก 3 ชม. 28 นาที", "data": { "location": { "lat": 7.0086, "lng": 100.4747 }, "level": 3, "levelName": "เตรียมอพยพ", "alerts": [] } }
+            } }
+          },
+          "400": { "$ref": "#/components/responses/NoLocation" },
+          "404": { "$ref": "#/components/responses/PlaceNotFound" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/api/v1/shelters": {
+      "get": {
+        "tags": ["ข้อมูลภัย"],
+        "summary": "ศูนย์พักพิงที่ยังว่าง ใกล้สุด 5 แห่ง (ไม่เกิน 50 กม.)",
+        "parameters": [
+          { "$ref": "#/components/parameters/lat" },
+          { "$ref": "#/components/parameters/lng" },
+          { "$ref": "#/components/parameters/place" },
+          { "name": "wheelchair", "in": "query", "schema": { "type": "string", "enum": ["1"] }, "description": "1 = เฉพาะที่รถเข็นเข้าได้" },
+          { "name": "pets", "in": "query", "schema": { "type": "string", "enum": ["1"] }, "description": "1 = เฉพาะที่รับสัตว์เลี้ยง" }
+        ],
+        "responses": {
+          "200": {
+            "description": "พบศูนย์พักพิง (data เรียงจากใกล้สุด)",
+            "content": { "application/json": {
+              "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Shelter" } } } }] },
+              "example": { "success": true, "message": "ศูนย์พักพิงใกล้สุด: โรงเรียนตัวอย่าง ห่าง 1.3 กม. ว่าง 140 ที่", "data": [] }
+            } }
+          },
+          "400": { "$ref": "#/components/responses/NoLocation" },
+          "404": { "description": "ไม่พบสถานที่ หรือ \"ไม่พบศูนย์พักพิงในระยะ 50 กม.\"", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/api/v1/alerts": {
+      "get": {
+        "tags": ["ข้อมูลภัย"],
+        "summary": "คำเตือนที่ยังมีผลทั้งหมด",
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": { "application/json": {
+              "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "properties": { "data": { "type": "array", "items": { "$ref": "#/components/schemas/Alert" } } } }] },
+              "example": { "success": true, "message": "มีคำเตือน 1 รายการ", "data": [] }
+            } }
+          }
+        }
+      }
+    },
+    "/api/v1/sos": {
+      "post": {
+        "tags": ["SOS"],
+        "summary": "ส่งคำขอความช่วยเหลือ",
+        "description": "ระบุ lat+lng หรือ place · เก็บ data.token ไว้ใช้ยกเลิก (แสดงครั้งเดียว)",
+        "security": [{ "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "lat": { "type": "number" },
+                "lng": { "type": "number" },
+                "place": { "type": "string", "maxLength": 100 },
+                "people": { "type": "integer", "minimum": 1, "maximum": 50, "default": 1 },
+                "situations": { "type": "array", "items": { "type": "string" }, "maxItems": 10, "example": ["น้ำท่วมถึงบ้าน", "มีผู้สูงอายุ"] },
+                "notes": { "type": "string" },
+                "contact": { "type": "string", "maxLength": 30, "description": "เบอร์ติดต่อกลับ" }
+              }
+            },
+            "example": { "lat": 7.0086, "lng": 100.4747, "people": 3, "situations": ["น้ำท่วมถึงบ้าน"], "contact": "0812345678" }
+          } }
+        },
+        "responses": {
+          "201": {
+            "description": "สร้างคำขอแล้ว",
+            "content": { "application/json": {
+              "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "properties": { "data": { "allOf": [{ "$ref": "#/components/schemas/Sos" }, { "properties": { "token": { "type": "string" } } }] } } }] },
+              "example": { "success": true, "message": "ส่ง SOS สำเร็จ รหัส SOS-7a416307 · คิวที่ 1", "data": { "id": "SOS-7a416307", "status": "received", "team": null, "queuePosition": 1, "token": "f09c41a9…" } }
+            } }
+          },
+          "400": { "$ref": "#/components/responses/NoLocation" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/PlaceNotFound" },
+          "429": { "$ref": "#/components/responses/TooMany" }
+        }
+      }
+    },
+    "/api/v1/sos/{id}": {
+      "get": {
+        "tags": ["SOS"],
+        "summary": "สถานะคำขอ SOS",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "example": "SOS-7a416307" }],
+        "responses": {
+          "200": {
+            "description": "สำเร็จ",
+            "content": { "application/json": {
+              "schema": { "allOf": [{ "$ref": "#/components/schemas/Envelope" }, { "properties": { "data": { "$ref": "#/components/schemas/Sos" } } }] },
+              "example": { "success": true, "message": "SOS-7a416307: รับเรื่องแล้ว รอจัดทีม", "data": { "id": "SOS-7a416307", "status": "received", "team": null, "queuePosition": 1 } }
+            } }
+          },
+          "404": { "description": "ไม่พบคำขอ", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    },
+    "/api/v1/sos/cancel": {
+      "post": {
+        "tags": ["SOS"],
+        "summary": "ยกเลิก SOS (ต้องมี token ของคำขอนั้น)",
+        "security": [{ "ApiKey": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": {
+            "schema": { "type": "object", "required": ["id", "token"], "properties": { "id": { "type": "string" }, "token": { "type": "string" } } }
+          } }
+        },
+        "responses": {
+          "200": { "description": "ยกเลิก SOS แล้ว", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "ไม่พบคำขอ (หรือ token ไม่ตรง)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+          "409": { "description": "คำขอนี้ถูกยกเลิกไปแล้ว", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+        }
+      }
+    },
+    "/api/admin/alerts": {
+      "post": {
+        "tags": ["ศูนย์สั่งการ"],
+        "summary": "ประกาศคำเตือน แล้วส่ง Web Push ถึงเครื่องในรัศมี และ LINE (ถ้าตั้งค่า)",
+        "security": [{ "AdminToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["title", "level", "center", "radiusKm"],
+              "properties": {
+                "title": { "type": "string", "maxLength": 80 },
+                "level": { "type": "integer", "minimum": 1, "maximum": 4 },
+                "hazard": { "type": "string", "enum": ["flood", "landslide", "storm"], "default": "flood" },
+                "area": { "type": "string" },
+                "center": { "$ref": "#/components/schemas/LatLng" },
+                "radiusKm": { "type": "number" },
+                "arrivesAt": { "type": "string", "format": "date-time" },
+                "expiresAt": { "type": "string", "format": "date-time" },
+                "accuracy": { "type": "string" },
+                "source": { "type": "string" }
+              }
+            },
+            "example": { "title": "น้ำท่วมฉับพลัน", "level": 3, "hazard": "flood", "area": "อ.หาดใหญ่ จ.สงขลา", "center": { "lat": 7.0086, "lng": 100.4747 }, "radiusKm": 8, "arrivesAt": "2026-12-14T18:00:00+07:00", "source": "กรมอุตุนิยมวิทยา" }
+          } }
+        },
+        "responses": {
+          "201": { "description": "ประกาศแล้ว · push = { targeted, sent, line }" },
+          "400": { "description": "ข้อมูลไม่ครบ" },
+          "401": { "description": "unauthorized" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": { "type": "apiKey", "in": "header", "name": "x-api-key", "description": "PUBLIC_API_KEY ขอจากผู้ดูแลระบบ" },
+      "AdminToken": { "type": "http", "scheme": "bearer", "description": "ADMIN_TOKEN ของศูนย์สั่งการ" }
+    },
+    "parameters": {
+      "lat": { "name": "lat", "in": "query", "schema": { "type": "number" }, "example": 7.0086 },
+      "lng": { "name": "lng", "in": "query", "schema": { "type": "number" }, "example": 100.4747 },
+      "place": { "name": "place", "in": "query", "schema": { "type": "string" }, "description": "ชื่อตำบล/อำเภอ/จังหวัด ใช้แทน lat,lng", "example": "หาดใหญ่" }
+    },
+    "responses": {
+      "NoLocation": { "description": "ต้องระบุ lat และ lng หรือ place", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+      "PlaceNotFound": { "description": "ไม่พบสถานที่", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+      "Unauthorized": { "description": "ไม่มีสิทธิ์ใช้งาน API", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } },
+      "TooMany": { "description": "ส่งคำขอถี่เกินไป กรุณารอสักครู่", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Envelope" } } } }
+    },
+    "schemas": {
+      "Envelope": {
+        "type": "object",
+        "required": ["success", "message", "data"],
+        "properties": {
+          "success": { "type": "boolean" },
+          "message": { "type": "string", "description": "ข้อความภาษาไทย พร้อมตอบผู้ใช้" },
+          "data": { "nullable": true }
+        }
+      },
+      "LatLng": { "type": "object", "required": ["lat", "lng"], "properties": { "lat": { "type": "number" }, "lng": { "type": "number" } } },
+      "Risk": {
+        "type": "object",
+        "properties": {
+          "location": { "$ref": "#/components/schemas/LatLng" },
+          "level": { "type": "integer", "minimum": 0, "maximum": 4, "description": "0 = ไม่มีคำเตือน" },
+          "levelName": { "type": "string" },
+          "alerts": { "type": "array", "items": { "$ref": "#/components/schemas/Alert" } }
+        }
+      },
+      "Alert": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "hazard": { "type": "string", "enum": ["flood", "landslide", "storm"] },
+          "title": { "type": "string" },
+          "level": { "type": "integer" },
+          "levelName": { "type": "string", "enum": ["เฝ้าระวัง", "เตรียมพร้อม", "เตรียมอพยพ", "อพยพทันที"] },
+          "area": { "type": "string" },
+          "center": { "$ref": "#/components/schemas/LatLng" },
+          "radiusKm": { "type": "number" },
+          "arrivesAt": { "type": "string", "format": "date-time", "nullable": true },
+          "expiresAt": { "type": "string", "format": "date-time", "nullable": true },
+          "distanceKm": { "type": "number", "description": "มีเฉพาะใน /risk" },
+          "minutesUntilArrival": { "type": "integer", "nullable": true, "description": "มีเฉพาะใน /risk" },
+          "source": { "type": "string" }
+        }
+      },
+      "Shelter": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "lat": { "type": "number" },
+          "lng": { "type": "number" },
+          "capacity": { "type": "integer", "description": "รับได้ทั้งหมด" },
+          "available": { "type": "integer", "description": "ที่ว่าง" },
+          "wheelchair": { "type": "boolean" },
+          "petsAllowed": { "type": "boolean" },
+          "distanceKm": { "type": "number" }
+        }
+      },
+      "Sos": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "status": { "type": "string", "enum": ["received", "assigned", "en_route", "arrived", "resolved", "cancelled"] },
+          "team": { "type": "string", "nullable": true },
+          "queuePosition": { "type": "integer", "nullable": true },
+          "history": { "type": "array", "items": { "type": "object", "properties": { "status": { "type": "string" }, "at": { "type": "string", "format": "date-time" } } } }
+        }
+      }
+    }
+  }
+}
