@@ -18,7 +18,7 @@ export function SiteHeader() {
       {top && <AlertStrip alert={top} />}
       <header className="site-header">
         <a href="#home" className="brand" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
-          <Icon name="shield" className="accent" />
+          <img src="/icons/logo.png" alt="" className="logo" />
           <span>ทันภัย<small>ระบบแจ้งเหตุฉุกเฉิน SOS ภัยพิบัติ</small></span>
         </a>
         <nav className="site-nav" aria-label="เมนูหลัก">

@@ -159,7 +159,7 @@ fieldset.block { border: 0; padding: 0; margin: 0; display: flex; flex-direction
   .strip-link { margin-left: auto; font-weight: 600; white-space: nowrap; }
   .site-header { background: #fff; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 28px; padding-block: 12px; }
   .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
-  .brand .ico { width: 36px; height: 36px; padding: 6px; border-radius: 10px; background: var(--brand); stroke: var(--ink); }
+  .brand .logo { width: 44px; height: 44px; }
   .brand span { display: flex; flex-direction: column; font-size: 20px; font-weight: 700; line-height: 1.15; }
   .brand small { font-size: 12px; font-weight: 500; color: var(--muted); }
   .site-nav { display: flex; gap: 4px; }
