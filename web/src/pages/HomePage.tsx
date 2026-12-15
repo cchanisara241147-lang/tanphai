@@ -199,8 +199,7 @@ export function HomePage() {
         <div className="band-right">
           <div className="chips">
             <span className="tag on">✓ แจ้งเตือนบนเว็บ (Push)</span>
-            <span className="tag off">LINE · เร็ว ๆ นี้</span>
-            <span className="tag off">SMS · เร็ว ๆ นี้</span>
+            <span className="tag on">✓ LINE</span>
           </div>
           <button className="btn btn-light" onClick={enableNotifications} disabled={notifyOn}>
             {notifyOn ? "✓ เปิดการแจ้งเตือนแล้ว" : "เปิดการแจ้งเตือน"}
