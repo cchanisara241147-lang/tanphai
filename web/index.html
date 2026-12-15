@@ -28,5 +28,18 @@
 <body>
 <div id="root"></div>
 <script type="module" src="/src/main.tsx"></script>
+<!-- Botnoi WebChat (แชตบอต "เพื่อนเตือนภัย") -->
+<div id="bn-root"></div>
+<script>window.onload = function () { BN.init({ version: '1.0' }) }</script>
+<script>
+  (function (d, s, id) {
+    var js, bjs = d.getElementsByTagName(s)[0];
+    if (d.getElementById(id)) return;
+    js = d.createElement(s); js.id = id;
+    js.src = 'https://console.botnoi.ai/customerchat/index.js';
+    bjs.parentNode.insertBefore(js, bjs);
+  }(document, 'script', 'bn-jssdk'));
+</script>
+<div class="bn-customerchat" bot_id="6b1fa4abbbd1a61128076d98" bot_name="เพื่อนเตือนภัย" theme_color="#292033"></div>
 </body>
 </html>
