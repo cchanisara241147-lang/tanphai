@@ -3,6 +3,7 @@ import { AlertCard } from "../components/AlertCard";
 import { AlertsTable } from "../components/AlertsTable";
 import { Checklist } from "../components/Checklist";
 import { Icon } from "../components/Icon";
+import { MapBackdrop } from "../components/MapBackdrop";
 import { RiskMap } from "../components/RiskMap";
 import { RiskScale } from "../components/RiskScale";
 import { api } from "../lib/api";
@@ -106,25 +107,29 @@ export function HomePage() {
         </button>
       </header>
 
+      {/* คอมพิวเตอร์: แบนเนอร์แผนที่ + หัวข้อ + ค้นหาพื้นที่ */}
+      <section className="map-hero desk-only">
+        <MapBackdrop />
+        <div className="map-hero-body">
+          <span className="eyebrow">ทันภัย · แจ้งเตือนภัยพิบัติล่วงหน้า</span>
+          <h1 className="hero-title">พื้นที่ของคุณเสี่ยงแค่ไหน?</h1>
+          <form className="search" role="search" onSubmit={search}>
+            <label htmlFor="place" className="sr-only">ค้นหาพื้นที่</label>
+            <input id="place" placeholder={searching ? "กำลังค้นหา…" : "ค้นหาตำบล อำเภอ หรือจังหวัด"}
+              value={query} onChange={(e) => setQuery(e.target.value)} disabled={searching} />
+            <button type="button" className="btn btn-brand" onClick={locate} disabled={locating}>
+              {locating ? "กำลังหา…" : "ใช้ตำแหน่งปัจจุบัน"}
+            </button>
+          </form>
+          <p className="small">
+            ตำแหน่ง: <b>{locLabel}</b>
+            {!location?.demo && <> · <button type="button" className="link" onClick={() => setLocation(DEMO_LOCATION)}>ลองด้วยพื้นที่ตัวอย่าง</button></>}
+          </p>
+        </div>
+      </section>
+
       <div className="home-hero">
         <div className="hero-left">
-          {/* คอมพิวเตอร์: หัวข้อ + ค้นหาพื้นที่ */}
-          <div className="stack desk-only">
-            <h1 className="hero-title">พื้นที่ของคุณเสี่ยงแค่ไหน?</h1>
-            <form className="search" role="search" onSubmit={search}>
-              <label htmlFor="place" className="sr-only">ค้นหาพื้นที่</label>
-              <input id="place" placeholder={searching ? "กำลังค้นหา…" : "ค้นหาตำบล อำเภอ หรือจังหวัด"}
-                value={query} onChange={(e) => setQuery(e.target.value)} disabled={searching} />
-              <button type="button" className="btn btn-dark" onClick={locate} disabled={locating}>
-                {locating ? "กำลังหา…" : "ใช้ตำแหน่งปัจจุบัน"}
-              </button>
-            </form>
-            <p className="muted small">
-              ตำแหน่ง: <b>{locLabel}</b>
-              {!location?.demo && <> · <button type="button" className="link" onClick={() => setLocation(DEMO_LOCATION)}>ลองด้วยพื้นที่ตัวอย่าง</button></>}
-            </p>
-          </div>
-
           {!location && (
             <section className="card mobile-only">
               <h2 className="h2">แชร์ตำแหน่งเพื่อดูความเสี่ยงของพื้นที่คุณ</h2>

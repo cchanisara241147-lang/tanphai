@@ -34,7 +34,7 @@ export function HoldButton({ holdMs = 3000, onComplete }: { holdMs?: number; onC
 
   return (
     <div className="sos-wrap">
-      <div className="sos-ring" style={{ "--p": progress } as CSSProperties}>
+      <div className={`sos-ring${progress > 0 ? " holding" : ""}`} style={{ "--p": progress } as CSSProperties}>
         <button
           className="sos-btn"
           aria-describedby="sos-help"
